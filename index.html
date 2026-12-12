@@ -1,0 +1,776 @@
+<!DOCTYPE html>
+<html lang="th">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>วลีที่ใช้บ่อยและควรรู้ - Flashcards</title>
+  <style>
+    :root {
+      --primary: #4f46e5;
+      --primary-hover: #4338ca;
+      --success: #10b981;
+      --success-hover: #059669;
+      --danger: #ef4444;
+      --danger-hover: #dc2626;
+      --bg: #f1f5f9;
+      --card-bg: #ffffff;
+      --text: #1e293b;
+      --muted: #64748b;
+    }
+
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+
+    body {
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Noto Sans Thai", sans-serif;
+      background: var(--bg);
+      color: var(--text);
+      min-height: 100vh;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      padding: 20px 16px;
+    }
+
+    .container {
+      width: 100%;
+      max-width: 560px;
+    }
+
+    header {
+      text-align: center;
+      margin-bottom: 18px;
+    }
+
+    header h1 {
+      font-size: 1.45rem;
+      font-weight: 700;
+      color: var(--primary);
+      margin-bottom: 6px;
+    }
+
+    header p {
+      font-size: 0.85rem;
+      color: var(--muted);
+    }
+
+    .controls {
+      display: flex;
+      gap: 8px;
+      margin-bottom: 14px;
+    }
+
+    select {
+      flex: 1;
+      padding: 10px 12px;
+      border-radius: 10px;
+      border: 1px solid #cbd5e1;
+      background: #fff;
+      font-size: 0.92rem;
+      color: var(--text);
+      outline: none;
+    }
+
+    .btn-shuffle {
+      padding: 10px 14px;
+      border-radius: 10px;
+      border: 1px solid #cbd5e1;
+      background: #fff;
+      cursor: pointer;
+      font-size: 0.9rem;
+      font-weight: 600;
+      color: var(--text);
+      white-space: nowrap;
+    }
+    .btn-shuffle:active { transform: scale(0.97); }
+
+    .status-bar {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      font-size: 0.9rem;
+      color: var(--muted);
+      margin-bottom: 8px;
+      font-weight: 500;
+    }
+
+    .badge-review {
+      background: #fef3c7;
+      color: #b45309;
+      padding: 3px 10px;
+      border-radius: 99px;
+      font-size: 0.8rem;
+      font-weight: 600;
+    }
+
+    .progress-track {
+      width: 100%;
+      height: 8px;
+      background: #e2e8f0;
+      border-radius: 99px;
+      overflow: hidden;
+      margin-bottom: 20px;
+    }
+
+    .progress-fill {
+      height: 100%;
+      background: var(--primary);
+      width: 0%;
+      transition: width 0.3s ease;
+    }
+
+    /* Flashcard 3D Flip */
+    .scene {
+      width: 100%;
+      height: 310px;
+      perspective: 1000px;
+      margin-bottom: 20px;
+      cursor: pointer;
+    }
+
+    .card {
+      width: 100%;
+      height: 100%;
+      position: relative;
+      transition: transform 0.55s cubic-bezier(0.4, 0.2, 0.2, 1);
+      transform-style: preserve-3d;
+    }
+
+    .card.is-flipped {
+      transform: rotateY(180deg);
+    }
+
+    .card-face {
+      position: absolute;
+      width: 100%;
+      height: 100%;
+      backface-visibility: hidden;
+      -webkit-backface-visibility: hidden;
+      background: var(--card-bg);
+      border-radius: 20px;
+      box-shadow: 0 10px 25px -5px rgba(0, 0, 0, 0.08);
+      display: flex;
+      flex-direction: column;
+      justify-content: center;
+      align-items: center;
+      padding: 44px 24px 36px;
+      text-align: center;
+      border: 1px solid #e2e8f0;
+    }
+
+    .card-back {
+      transform: rotateY(180deg);
+      background: #f8fafc;
+      border: 2px solid #c7d2fe;
+    }
+
+    .card-tag {
+      position: absolute;
+      top: 14px;
+      left: 16px;
+      font-size: 0.75rem;
+      color: var(--muted);
+      background: #f1f5f9;
+      padding: 4px 10px;
+      border-radius: 8px;
+      max-width: 72%;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+
+    .card-num {
+      position: absolute;
+      top: 14px;
+      right: 16px;
+      font-size: 0.85rem;
+      font-weight: 600;
+      color: var(--muted);
+    }
+
+    .idiom-text {
+      font-size: 1.55rem;
+      font-weight: 700;
+      color: var(--text);
+      line-height: 1.35;
+    }
+
+    .meaning-text {
+      font-size: 1.25rem;
+      font-weight: 600;
+      color: var(--primary);
+      line-height: 1.45;
+      overflow-y: auto;
+      max-height: 190px;
+    }
+
+    .hint {
+      position: absolute;
+      bottom: 14px;
+      font-size: 0.8rem;
+      color: #94a3b8;
+    }
+
+    /* Action Buttons */
+    .actions {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 14px;
+    }
+
+    .btn {
+      padding: 16px;
+      border: none;
+      border-radius: 14px;
+      font-size: 1.05rem;
+      font-weight: 700;
+      cursor: pointer;
+      color: #fff;
+      transition: transform 0.1s, background 0.2s;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 8px;
+    }
+
+    .btn:active { transform: scale(0.97); }
+    .btn-unknown { background: var(--danger); }
+    .btn-unknown:hover { background: var(--danger-hover); }
+    .btn-known { background: var(--success); }
+    .btn-known:hover { background: var(--success-hover); }
+
+    /* Summary Screen */
+    .summary {
+      display: none;
+      background: var(--card-bg);
+      border-radius: 20px;
+      padding: 32px 24px;
+      text-align: center;
+      box-shadow: 0 10px 25px -5px rgba(0, 0, 0, 0.08);
+    }
+
+    .summary h2 {
+      font-size: 1.5rem;
+      margin-bottom: 12px;
+      color: var(--text);
+    }
+
+    .score-box {
+      display: flex;
+      justify-content: center;
+      gap: 16px;
+      margin: 20px 0;
+    }
+
+    .score-item {
+      flex: 1;
+      padding: 14px;
+      border-radius: 14px;
+      background: #f8fafc;
+    }
+
+    .score-num {
+      font-size: 1.8rem;
+      font-weight: 800;
+    }
+
+    .summary-btns {
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+      margin-top: 20px;
+    }
+
+    .btn-primary {
+      background: var(--primary);
+      width: 100%;
+    }
+    .btn-primary:hover { background: var(--primary-hover); }
+
+    .btn-outline {
+      background: #fff;
+      color: var(--text);
+      border: 1px solid #cbd5e1;
+      width: 100%;
+    }
+  </style>
+</head>
+<body>
+
+<div class="container">
+  <header>
+    <h1>วลีที่ใช้บ่อยและควรรู้</h1>
+    <p id="totalSubtitle">รวมทั้งหมด 250+ วลี แยกตามหมวดหมู่</p>
+  </header>
+
+  <div class="controls">
+    <select id="categorySelect" onchange="changeCategory()">
+      <option value="all">ทุกหมวดหมู่ทั้งหมด</option>
+      <option value="1">1. เป็นยังไงบ้าง? / ทักทาย</option>
+      <option value="2">2. เธอเป็นอะไรหรือเปล่า?</option>
+      <option value="3">3. ตอบรับการถามว่าเป็นไงบ้าง</option>
+      <option value="4">4. ต้องไปแล้ว บ๊ายบาย</option>
+      <option value="5">5. ขอบคุณนะ</option>
+      <option value="6">6. ตอบรับคำขอบคุณ (ไม่เป็นไร/ยินดี)</option>
+      <option value="7">7. ชวนไปนั่นนี่ / ชวนทำอะไรสักอย่าง</option>
+      <option value="8">8. ตอบตกลง / ตอบโอเค</option>
+      <option value="9">9. ตอบปฏิเสธ / ทำไม่ได้ / ไปไม่ได้</option>
+      <option value="10">10. ให้ช่วยอะไรไหม?</option>
+      <option value="11">11. ต้องการตอบว่า ไม่รู้เลย</option>
+      <option value="12">12. วลีที่น่าสนใจเพิ่มเติม (A - Z)</option>
+    </select>
+    <button class="btn-shuffle" onclick="shuffleDeck()">🔀 สลับการ์ด</button>
+  </div>
+
+  <div id="studyArea">
+    <div class="status-bar">
+      <span id="counterText">การ์ดที่ 1 / 1</span>
+      <span id="modeBadge"></span>
+    </div>
+    <div class="progress-track">
+      <div class="progress-fill" id="progressFill"></div>
+    </div>
+
+    <div class="scene" onclick="flipCard()">
+      <div class="card" id="flashcard">
+        <div class="card-face card-front">
+          <span class="card-tag" id="cardCatFront">หมวดหมู่</span>
+          <span class="card-num" id="cardNumFront">#1</span>
+          <div class="idiom-text" id="idiomText">Loading...</div>
+          <div class="hint">👆 แตะที่การ์ดเพื่อดูความหมาย</div>
+        </div>
+        <div class="card-face card-back">
+          <span class="card-tag" id="cardCatBack">ความหมาย / การใช้งาน</span>
+          <span class="card-num" id="cardNumBack">#1</span>
+          <div class="meaning-text" id="meaningText">...</div>
+          <div class="hint">👆 แตะเพื่อพลิกกลับ</div>
+        </div>
+      </div>
+    </div>
+
+    <div class="actions">
+      <button class="btn btn-unknown" onclick="answer(false)">❌ ไม่รู้</button>
+      <button class="btn btn-known" onclick="answer(true)">✅ รู้</button>
+    </div>
+  </div>
+
+  <div class="summary" id="summaryArea">
+    <h2 id="summaryTitle">จบชุดคำศัพท์แล้ว! 🎉</h2>
+    <p id="summaryDesc" style="color: var(--muted);">สรุปผลการท่องจำของคุณ</p>
+    <div class="score-box">
+      <div class="score-item">
+        <div class="score-num" style="color: var(--success);" id="knownCount">0</div>
+        <div style="font-size: 0.9rem; color: var(--muted);">จำได้ (รู้)</div>
+      </div>
+      <div class="score-item">
+        <div class="score-num" style="color: var(--danger);" id="unknownCount">0</div>
+        <div style="font-size: 0.9rem; color: var(--muted);">ยังจำไม่ได้ (ไม่รู้)</div>
+      </div>
+    </div>
+    <div class="summary-btns">
+      <button class="btn btn-primary" id="reviewBtn" onclick="startReview()">🔁 ทวนเฉพาะอันที่จำไม่ได้</button>
+      <button class="btn btn-outline" onclick="changeCategory()">🔄 เริ่มใหม่ทั้งหมด</button>
+    </div>
+  </div>
+</div>
+
+<script>
+  const rawData = [
+    // 1. เป็นยังไงบ้าง? / ทักทาย
+    { cat: "1", catName: "เป็นยังไงบ้าง? / ทักทาย", en: "How's everything?", th: "เป็นยังไงบ้าง? (ทักทายถามสารทุกข์สุกดิบ)" },
+    { cat: "1", catName: "เป็นยังไงบ้าง? / ทักทาย", en: "How's it going?", th: "เป็นยังไงบ้าง? / ช่วงนี้เป็นไงบ้าง?" },
+    { cat: "1", catName: "เป็นยังไงบ้าง? / ทักทาย", en: "How are things?", th: "เป็นยังไงบ้าง? (เรื่องต่างๆ เป็นไงบ้าง)" },
+    { cat: "1", catName: "เป็นยังไงบ้าง? / ทักทาย", en: "What's up?", th: "ว่าไง / เป็นไงบ้าง? (ใช้ทักทายแบบเป็นกันเอง)" },
+    { cat: "1", catName: "เป็นยังไงบ้าง? / ทักทาย", en: "How are you doing?", th: "สบายดีไหม? / เป็นยังไงบ้าง?" },
+    { cat: "1", catName: "เป็นยังไงบ้าง? / ทักทาย", en: "What's new?", th: "มีอะไรใหม่ๆ บ้างไหม? / ช่วงนี้เป็นไงบ้าง?" },
+    { cat: "1", catName: "เป็นยังไงบ้าง? / ทักทาย", en: "How have you been?", th: "ที่ผ่านมาสบายดีไหม? (ไม่ได้เจอกันสักพัก)" },
+    { cat: "1", catName: "เป็นยังไงบ้าง? / ทักทาย", en: "How are things going?", th: "ช่วงนี้ทุกอย่างเป็นยังไงบ้าง?" },
+    { cat: "1", catName: "เป็นยังไงบ้าง? / ทักทาย", en: "What are you up to?", th: "ช่วงนี้ทำอะไรอยู่? / กำลังทำอะไรอยู่?" },
+    { cat: "1", catName: "เป็นยังไงบ้าง? / ทักทาย", en: "How do you do?", th: "สวัสดี / ยินดีที่ได้รู้จัก (ทักทายแบบทางการ)" },
+    { cat: "1", catName: "เป็นยังไงบ้าง? / ทักทาย", en: "Howdy!", th: "หวัดดี! (คำทักทายแบบเป็นกันเอง)" },
+    { cat: "1", catName: "เป็นยังไงบ้าง? / ทักทาย", en: "What's good in the hood?", th: "แถวนี้เป็นไงบ้าง? / สบายดีไหมเพื่อน? (สแลงเป็นกันเอง)" },
+    { cat: "1", catName: "เป็นยังไงบ้าง? / ทักทาย", en: "Long time no see!", th: "ไม่ได้เจอกันนานเลยนะ!" },
+    { cat: "1", catName: "เป็นยังไงบ้าง? / ทักทาย", en: "What's shakin'?", th: "เป็นไงบ้าง? / มีอะไรเกิดขึ้นบ้าง? (สแลงทักทาย)" },
+    { cat: "1", catName: "เป็นยังไงบ้าง? / ทักทาย", en: "How is life sailing?", th: "ชีวิตช่วงนี้ราบรื่นดีไหม? / เป็นไงบ้าง?" },
+    { cat: "1", catName: "เป็นยังไงบ้าง? / ทักทาย", en: "How are things coming along?", th: "เรื่องต่างๆ คืบหน้าไปถึงไหนแล้ว? / เป็นไงบ้าง?" },
+    { cat: "1", catName: "เป็นยังไงบ้าง? / ทักทาย", en: "What's poppin'?", th: "ว่าไงพวก! / ช่วงนี้เป็นไงบ้าง? (สแลงทักทาย)" },
+    { cat: "1", catName: "เป็นยังไงบ้าง? / ทักทาย", en: "What's cookin'?", th: "เป็นไงมั่ง? / มีแผนอะไรอยู่หรือเปล่า?" },
+    { cat: "1", catName: "เป็นยังไงบ้าง? / ทักทาย", en: "What's crackin'?", th: "ว่าไง / เป็นยังไงบ้าง? (สแลงทักทาย)" },
+    { cat: "1", catName: "เป็นยังไงบ้าง? / ทักทาย", en: "What's good?", th: "เป็นไงบ้าง? / มีอะไรดีๆ บ้าง?" },
+
+    // 2. เธอเป็นอะไรหรือเปล่า?
+    { cat: "2", catName: "เธอเป็นอะไรหรือเปล่า?", en: "What's wrong?", th: "เกิดอะไรขึ้น? / เป็นอะไรหรือเปล่า?" },
+    { cat: "2", catName: "เธอเป็นอะไรหรือเปล่า?", en: "What gives?", th: "มีปัญหาอะไรเกิดขึ้น? / เกิดอะไรขึ้น?" },
+    { cat: "2", catName: "เธอเป็นอะไรหรือเปล่า?", en: "How are you holding up?", th: "เธอโอเคไหม? / ไหวหรือเปล่า? (ใช้ถามคนที่กำลังเศร้าหรือเจอเรื่องแย่ๆ)" },
+    { cat: "2", catName: "เธอเป็นอะไรหรือเปล่า?", en: "Why the long face?", th: "ทำไมทำหน้าเศร้าแบบนั้นล่ะ? / หน้าบูดเชียวเป็นอะไร?" },
+    { cat: "2", catName: "เธอเป็นอะไรหรือเปล่า?", en: "What happened?", th: "เกิดอะไรขึ้น?" },
+    { cat: "2", catName: "เธอเป็นอะไรหรือเปล่า?", en: "What's the matter?", th: "มีเรื่องอะไรหรือเปล่า? / เป็นอะไรไหม?" },
+    { cat: "2", catName: "เธอเป็นอะไรหรือเปล่า?", en: "What's with the face?", th: "ทำหน้าแบบนั้นหมายความว่าไง? / เป็นอะไร?" },
+    { cat: "2", catName: "เธอเป็นอะไรหรือเปล่า?", en: "What's with you?", th: "เธอเป็นอะไรของเธอเนี่ย? / วันนี้ดูแปลกๆ นะ" },
+
+    // 3. ตอบรับการถามว่าเป็นไงบ้าง
+    { cat: "3", catName: "ตอบรับ: ดีเยี่ยมสุดๆ", en: "I'm Good", th: "ฉันสบายดี (ตอบรับว่าโอเค/ดี)" },
+    { cat: "3", catName: "ตอบรับ: ดีเยี่ยมสุดๆ", en: "Doing Really Well!", th: "สบายดีมากๆ เลย!" },
+    { cat: "3", catName: "ตอบรับ: ดีเยี่ยมสุดๆ", en: "I'm A-Okay!", th: "ฉันโอเคสุดๆ / สบายดีมาก!" },
+    { cat: "3", catName: "ตอบรับ: ดีเยี่ยมสุดๆ", en: "I Feel Great!", th: "ฉันรู้สึกเยี่ยมมาก!" },
+    { cat: "3", catName: "ตอบรับ: ดีเยี่ยมสุดๆ", en: "Over the Moon!", th: "ดีใจสุดๆ / มีความสุขมาก!" },
+    { cat: "3", catName: "ตอบรับ: ดีเยี่ยมสุดๆ", en: "I am on Cloud Nine!", th: "มีความสุขเหมือนลอยอยู่บนสวรรค์!" },
+    { cat: "3", catName: "ตอบรับ: ดีเยี่ยมสุดๆ", en: "I'm Great!", th: "ฉันเยี่ยมมาก!" },
+    { cat: "3", catName: "ตอบรับ: ดีเยี่ยมสุดๆ", en: "Couldn't Be Better!", th: "ดีไปกว่านี้ไม่ได้อีกแล้ว! (ดีสุดๆ)" },
+    { cat: "3", catName: "ตอบรับ: ดีเยี่ยมสุดๆ", en: "Peachy!", th: "ดีเลิศ / แจ่มเลย!" },
+    { cat: "3", catName: "ตอบรับ: ดีเยี่ยมสุดๆ", en: "Never Better!", th: "ไม่เคยรู้สึกดีขนาดนี้มาก่อน! (ดีสุดๆ)" },
+    { cat: "3", catName: "ตอบรับ: ดีเยี่ยมสุดๆ", en: "I am on Top of the World!", th: "มีความสุขที่สุดในโลก!" },
+    { cat: "3", catName: "ตอบรับ: ดีเยี่ยมสุดๆ", en: "Things Could Not Be Better!", th: "ทุกอย่างดีเยี่ยมไปหมด!" },
+    { cat: "3", catName: "ตอบรับ: กลางๆ / เรื่อยๆ", en: "Fair to middling", th: "ก็เรื่อยๆ / พอใช้ได้ (กลางๆ ไม่หวือหวา)" },
+    { cat: "3", catName: "ตอบรับ: กลางๆ / เรื่อยๆ", en: "Not too shabby", th: "ก็ไม่เลวนะ / ใช้ได้เลย" },
+    { cat: "3", catName: "ตอบรับ: กลางๆ / เรื่อยๆ", en: "Same old, same old", th: "ก็เหมือนเดิมๆ เรื่อยๆ ไม่มีอะไรเปลี่ยน" },
+    { cat: "3", catName: "ตอบรับ: กลางๆ / เรื่อยๆ", en: "I can't complain", th: "ก็โอเค / ก็ดี เรื่อยๆ แหละ (ไม่มีอะไรต้องบ่น)" },
+    { cat: "3", catName: "ตอบรับ: กลางๆ / เรื่อยๆ", en: "Nothing much", th: "ไม่มีอะไรมาก / ก็เรื่อยๆ" },
+    { cat: "3", catName: "ตอบรับ: ไม่ดีเลย", en: "I don't feel well", th: "ฉันรู้สึกไม่ค่อยสบาย / รู้สึกไม่ดีเลย" },
+    { cat: "3", catName: "ตอบรับ: ไม่ดีเลย", en: "I have had better days", th: "ช่วงนี้ไม่ค่อยดีเท่าไหร่ (เคยมีวันที่ดีกว่านี้)" },
+    { cat: "3", catName: "ตอบรับ: ไม่ดีเลย", en: "I feel down in the dumps", th: "ฉันรู้สึกเศร้า หดหู่ใจ" },
+    { cat: "3", catName: "ตอบรับ: ไม่ดีเลย", en: "Not so good / Not very well", th: "ไม่ค่อยดีเท่าไหร่เลย" },
+    { cat: "3", catName: "ตอบรับ: ไม่ดีเลย", en: "It could be better", th: "มันน่าจะดีกว่านี้ได้นะ (ตอนนี้ยังไม่ค่อยดี)" },
+
+    // 4. ต้องไปแล้ว บ๊ายบาย
+    { cat: "4", catName: "ต้องไปแล้ว บ๊ายบาย", en: "I must be off", th: "ฉันต้องขอตัวไปก่อนแล้ว" },
+    { cat: "4", catName: "ต้องไปแล้ว บ๊ายบาย", en: "It's time to split", th: "ได้เวลาแยกย้าย / ต้องไปแล้ว" },
+    { cat: "4", catName: "ต้องไปแล้ว บ๊ายบาย", en: "Peace out", th: "ไปแล้วนะ บ๊ายบาย (คำลาแบบเป็นกันเอง)" },
+    { cat: "4", catName: "ต้องไปแล้ว บ๊ายบาย", en: "Bye for now", th: "ลาก่อนนะสำหรับตอนนี้ (ไว้เจอกันใหม่)" },
+    { cat: "4", catName: "ต้องไปแล้ว บ๊ายบาย", en: "I'd better get moving", th: "ฉันควรรีบไปได้แล้ว" },
+    { cat: "4", catName: "ต้องไปแล้ว บ๊ายบาย", en: "Catch you later", th: "ไว้เจอกันใหม่นะ / ไปละ" },
+    { cat: "4", catName: "ต้องไปแล้ว บ๊ายบาย", en: "I've got to get going", th: "ฉันต้องรีบไปแล้วล่ะ" },
+    { cat: "4", catName: "ต้องไปแล้ว บ๊ายบาย", en: "See you around", th: "ไว้เจอกันนะ" },
+
+    // 5. ขอบคุณนะ
+    { cat: "5", catName: "ขอบคุณนะ", en: "Many thanks", th: "ขอบคุณมากๆ" },
+    { cat: "5", catName: "ขอบคุณนะ", en: "Thanks a bunch", th: "ขอบคุณมากๆ เลย" },
+    { cat: "5", catName: "ขอบคุณนะ", en: "I really appreciate it", th: "ฉันซาบซึ้งใจจริงๆ / ขอบคุณมากจริงๆ" },
+    { cat: "5", catName: "ขอบคุณนะ", en: "Thanks a million", th: "ขอบคุณล้านครั้งเลย (ขอบคุณมากๆ)" },
+    { cat: "5", catName: "ขอบคุณนะ", en: "I'm eternally grateful for...", th: "ฉันรู้สึกขอบคุณอย่างหาที่สุดไม่ได้สำหรับ..." },
+    { cat: "5", catName: "ขอบคุณนะ", en: "Thanks a lot", th: "ขอบคุณมาก" },
+    { cat: "5", catName: "ขอบคุณนะ", en: "It's very kind of you", th: "คุณใจดีมากๆ เลย (ขอบคุณนะ)" },
+    { cat: "5", catName: "ขอบคุณนะ", en: "I owe you one", th: "ฉันติดหนี้บุญคุณเธอครั้งหนึ่งนะ (ขอบคุณมาก)" },
+    { cat: "5", catName: "ขอบคุณนะ", en: "I can't thank you enough", th: "ขอบคุณเท่าไหร่ก็คงไม่พอ" },
+    { cat: "5", catName: "ขอบคุณนะ", en: "Much obliged", th: "ขอบพระคุณอย่างสูง (วลีทางการและค่อนข้างเก่า)" },
+
+    // 6. ตอบรับคำขอบคุณ
+    { cat: "6", catName: "ตอบรับคำขอบคุณ", en: "Not at all", th: "ไม่เป็นไรเลย / ด้วยความยินดี" },
+    { cat: "6", catName: "ตอบรับคำขอบคุณ", en: "The pleasure was mine", th: "เป็นความยินดีของฉันเช่นกัน" },
+    { cat: "6", catName: "ตอบรับคำขอบคุณ", en: "It was nothing", th: "เรื่องเล็กน้อยมาก ไม่เป็นไรเลย" },
+    { cat: "6", catName: "ตอบรับคำขอบคุณ", en: "Don't mention it", th: "อย่าพูดถึงมันเลย / ไม่เป็นไรหรอก" },
+    { cat: "6", catName: "ตอบรับคำขอบคุณ", en: "No sweat", th: "สบายมาก / ไม่ต้องห่วง ไม่เป็นไร" },
+    { cat: "6", catName: "ตอบรับคำขอบคุณ", en: "No problem", th: "ไม่มีปัญหา / ไม่เป็นไร" },
+    { cat: "6", catName: "ตอบรับคำขอบคุณ", en: "Never a chore", th: "ไม่เคยเป็นภาระเลย (ยินดีช่วยเสมอ)" },
+    { cat: "6", catName: "ตอบรับคำขอบคุณ", en: "No big deal", th: "ไม่ใช่เรื่องใหญ่อะไรเลย" },
+    { cat: "6", catName: "ตอบรับคำขอบคุณ", en: "Don't give it a second thought", th: "อย่าเก็บมาคิดให้กังวลเลย ไม่เป็นไร" },
+    { cat: "6", catName: "ตอบรับคำขอบคุณ", en: "Anytime!", th: "ยินดีเสมอ / เมื่อไหร่ก็ได้เลย!" },
+    { cat: "6", catName: "ตอบรับคำขอบคุณ", en: "It's no trouble", th: "ไม่รบกวนเลยสักนิด" },
+    { cat: "6", catName: "ตอบรับคำขอบคุณ", en: "No worries", th: "ไม่ต้องกังวล / ไม่เป็นไรเลย" },
+
+    // 7. ชวนไปนั่นนี่ หรือ ชวนทำอะไรสักอย่าง
+    { cat: "7", catName: "ชวนไปนั่นนี่ / ชวนทำกิจกรรม", en: "How about ...?", th: "ไป...กันไหม? / ลอง...ดูไหม?" },
+    { cat: "7", catName: "ชวนไปนั่นนี่ / ชวนทำกิจกรรม", en: "Do you feel like...?", th: "คุณอยากจะ...ไหม? (ถามความรู้สึกอยากทำ)" },
+    { cat: "7", catName: "ชวนไปนั่นนี่ / ชวนทำกิจกรรม", en: "What about...?", th: "แล้ว...ล่ะ สนใจไหม?" },
+    { cat: "7", catName: "ชวนไปนั่นนี่ / ชวนทำกิจกรรม", en: "Are you up for...?", th: "สนใจจะไป...ด้วยกันไหม? / พร้อมลุย...ไหม?" },
+    { cat: "7", catName: "ชวนไปนั่นนี่ / ชวนทำกิจกรรม", en: "Would you like to...?", th: "คุณอยากจะ...ไหมครับ/คะ? (สุภาพ)" },
+    { cat: "7", catName: "ชวนไปนั่นนี่ / ชวนทำกิจกรรม", en: "Why don't we...?", th: "ทำไมพวกเราไม่...ล่ะ? (ชวนทำด้วยกัน)" },
+    { cat: "7", catName: "ชวนไปนั่นนี่ / ชวนทำกิจกรรม", en: "Would you be interested in...?", th: "คุณสนใจที่จะ...ไหม?" },
+
+    // 8. ตอบตกลง, ตอบโอเค
+    { cat: "8", catName: "ตอบตกลง / ตอบโอเค", en: "I'm in", th: "ฉันเอาด้วย / ขอร่วมด้วย" },
+    { cat: "8", catName: "ตอบตกลง / ตอบโอเค", en: "Count me in", th: "นับฉันรวมไปด้วยเลย (ขอไปด้วยคน)" },
+    { cat: "8", catName: "ตอบตกลง / ตอบโอเค", en: "I'd love that", th: "ฉันยินดีมากเลย / ชอบเลยล่ะ" },
+    { cat: "8", catName: "ตอบตกลง / ตอบโอเค", en: "Definitely!", th: "แน่นอนที่สุด!" },
+    { cat: "8", catName: "ตอบตกลง / ตอบโอเค", en: "Sure thing", th: "ได้เลย / แน่นอน" },
+    { cat: "8", catName: "ตอบตกลง / ตอบโอเค", en: "I'm down", th: "ฉันเอาด้วย / โอเคเลย (สแลง)" },
+    { cat: "8", catName: "ตอบตกลง / ตอบโอเค", en: "I'm game", th: "ฉันพร้อมลุย / เอาด้วยคน" },
+    { cat: "8", catName: "ตอบตกลง / ตอบโอเค", en: "You bet!", th: "แน่นอนอยู่แล้ว!" },
+    { cat: "8", catName: "ตอบตกลง / ตอบโอเค", en: "Why not?", th: "ทำไมจะไม่ล่ะ? (ตกลง เอาสิ)" },
+    { cat: "8", catName: "ตอบตกลง / ตอบโอเค", en: "Sounds good", th: "ฟังดูเข้าท่าดีนะ / โอเคเลย" },
+    { cat: "8", catName: "ตอบตกลง / ตอบโอเค", en: "Sounds like a plan to me", th: "สำหรับฉันแผนนี้โอเคเลย / ตกลงตามนี้" },
+    { cat: "8", catName: "ตอบตกลง / ตอบโอเค", en: "By all means", th: "ได้เลยแน่นอน / เชิญเลยเต็มที่" },
+
+    // 9. ตอบปฏิเสธ, ทำไม่ได้, ไปไม่ได้
+    { cat: "9", catName: "ตอบปฏิเสธ / ไปไม่ได้", en: "No, I'm good", th: "ไม่ล่ะ ขอบคุณ (ฉันโอเคแล้ว)" },
+    { cat: "9", catName: "ตอบปฏิเสธ / ไปไม่ได้", en: "I'm out", th: "ฉันขอผ่าน / ไม่เอาด้วย" },
+    { cat: "9", catName: "ตอบปฏิเสธ / ไปไม่ได้", en: "It's very tempting, but...", th: "มันน่าสนใจมากเลยนะ แต่ว่า..." },
+    { cat: "9", catName: "ตอบปฏิเสธ / ไปไม่ได้", en: "By no means", th: "ไม่มีทาง / ไม่ได้เลยเด็ดขาด" },
+    { cat: "9", catName: "ตอบปฏิเสธ / ไปไม่ได้", en: "Not this time", th: "ครั้งนี้คงไม่ได้ / ไว้โอกาสหน้านะ" },
+    { cat: "9", catName: "ตอบปฏิเสธ / ไปไม่ได้", en: "I wish I could, but...", th: "ฉันก็อยากไป/อยากทำนะ แต่..." },
+    { cat: "9", catName: "ตอบปฏิเสธ / ไปไม่ได้", en: "Thanks, but no thanks", th: "ขอบคุณนะ แต่ขอปฏิเสธดีกว่า" },
+    { cat: "9", catName: "ตอบปฏิเสธ / ไปไม่ได้", en: "I can't make it", th: "ฉันไปไม่ได้จริงๆ / ไม่ว่างไปตามนัด" },
+    { cat: "9", catName: "ตอบปฏิเสธ / ไปไม่ได้", en: "I'd love to, but...", th: "ฉันอยากไปมากเลยนะ แต่..." },
+    { cat: "9", catName: "ตอบปฏิเสธ / ไปไม่ได้", en: "Thanks, but I'm all good", th: "ขอบคุณนะ แต่ฉันเรียบร้อยดีแล้ว (ไม่รับเพิ่ม)" },
+    { cat: "9", catName: "ตอบปฏิเสธ / ไปไม่ได้", en: "Not likely", th: "ไม่น่าจะเป็นไปได้ / คงไม่" },
+    { cat: "9", catName: "ตอบปฏิเสธ / ไปไม่ได้", en: "I think I'll pass", th: "ฉันคิดว่าฉันขอผ่านดีกว่า" },
+    { cat: "9", catName: "ตอบปฏิเสธ / ไปไม่ได้", en: "If only I could!", th: "ถ้าฉันทำได้ก็คงดีสิ! (เสียดายที่ทำไม่ได้)" },
+    { cat: "9", catName: "ตอบปฏิเสธ / ไปไม่ได้", en: "Not Really", th: "ก็ไม่เชิงนะ / ไม่ค่อยเท่าไหร่" },
+    { cat: "9", catName: "ตอบปฏิเสธ / ไปไม่ได้", en: "Let me sleep on it", th: "ขอเอาไปนอนคิดดูก่อนนะ (ยังไม่ปฏิเสธทันที)" },
+
+    // 10. ให้ช่วยอะไรไหม?
+    { cat: "10", catName: "ให้ช่วยอะไรไหม?", en: "How may I be of assistance?", th: "มีอะไรให้ฉันช่วยเหลือไหมครับ/คะ? (ทางการ)" },
+    { cat: "10", catName: "ให้ช่วยอะไรไหม?", en: "How may I assist you?", th: "ให้ฉันช่วยอะไรคุณได้บ้างครับ/คะ?" },
+    { cat: "10", catName: "ให้ช่วยอะไรไหม?", en: "Can I Help You?", th: "ให้ฉันช่วยไหม?" },
+    { cat: "10", catName: "ให้ช่วยอะไรไหม?", en: "What can I do for you?", th: "มีอะไรให้ฉันช่วยทำให้ไหม?" },
+    { cat: "10", catName: "ให้ช่วยอะไรไหม?", en: "Do You Need A Hand?", th: "ต้องการความช่วยเหลือไหม? (ให้ช่วยหยิบจับไหม)" },
+    { cat: "10", catName: "ให้ช่วยอะไรไหม?", en: "Would You Like Some Help?", th: "คุณต้องการความช่วยเหลือบ้างไหม?" },
+
+    // 11. ต้องการตอบว่า ไม่รู้เลย
+    { cat: "11", catName: "ตอบว่า ไม่รู้เลย", en: "I have no idea", th: "ฉันไม่รู้เลยจริงๆ" },
+    { cat: "11", catName: "ตอบว่า ไม่รู้เลย", en: "Search me", th: "ไม่รู้สิ (ถามฉันฉันก็ไม่รู้เหมือนกัน)" },
+    { cat: "11", catName: "ตอบว่า ไม่รู้เลย", en: "Your guess is as good as mine", th: "ฉันไม่รู้หรอก (ถ้าต้องเดาก็คงเหมือนกับที่คุณเดานั่นแหละ)" },
+    { cat: "11", catName: "ตอบว่า ไม่รู้เลย", en: "How should/do I know?", th: "แล้วฉันจะไปรู้ได้ยังไงล่ะ?" },
+    { cat: "11", catName: "ตอบว่า ไม่รู้เลย", en: "I have no clue", th: "ฉันไม่มีเบาะแส/ไม่รู้เรื่องเลย" },
+    { cat: "11", catName: "ตอบว่า ไม่รู้เลย", en: "Beats me", th: "ฉันไม่รู้เลย (ยอมแพ้ นึกไม่ออก)" },
+    { cat: "11", catName: "ตอบว่า ไม่รู้เลย", en: "Who can say?", th: "ใครจะไปรู้ล่ะ?" },
+    { cat: "11", catName: "ตอบว่า ไม่รู้เลย", en: "Not that I know of", th: "ไม่นะ เท่าที่รู้มา (แต่ไม่แน่ใจ 100% ต้องเช็กอีกที)" },
+    { cat: "11", catName: "ตอบว่า ไม่รู้เลย", en: "Not as far as I know", th: "เท่าที่ฉันรู้คือไม่นะ (แต่ขอดูก่อน ไม่ค่อยแน่ใจ)" },
+    { cat: "11", catName: "ตอบว่า ไม่รู้เลย", en: "Not to my knowledge", th: "ตามข้อมูลที่ฉันรู้คือไม่นะ (แต่อาจมีอะไรเปลี่ยนก็ได้)" },
+
+    // 12. วลีที่น่าสนใจเพิ่มเติม (A - Z)
+    { cat: "12", catName: "วลีที่น่าสนใจ (A - Z)", en: "After you", th: "เชิญคุณก่อน, หลังจากคุณ" },
+    { cat: "12", catName: "วลีที่น่าสนใจ (A - Z)", en: "All things considered", th: "โดยรวม, เมื่อพิจารณาจากทั้งหมดแล้ว" },
+    { cat: "12", catName: "วลีที่น่าสนใจ (A - Z)", en: "And so forth, and so on", th: "และอื่นๆ" },
+    { cat: "12", catName: "วลีที่น่าสนใจ (A - Z)", en: "And then some", th: "มากกว่านั้น" },
+    { cat: "12", catName: "วลีที่น่าสนใจ (A - Z)", en: "(Are) things getting you down?", th: "คุณเป็นอะไรหรือเปล่า, มีอะไรทำให้คุณไม่สบายใจหรือเปล่า" },
+    { cat: "12", catName: "วลีที่น่าสนใจ (A - Z)", en: "Are you in?", th: "คุณอยากมาจอยกันไหม, คุณตั้งใจมาเข้าร่วมหรือไม่" },
+    { cat: "12", catName: "วลีที่น่าสนใจ (A - Z)", en: "(Are you) leaving so soon?", th: "คุณจะไปในไม่ช้าหรือ, ทำไมรีบกลับจังล่ะ" },
+    { cat: "12", catName: "วลีที่น่าสนใจ (A - Z)", en: "Are you leveling with me?", th: "คุณจะพูดอย่างตรงไปตรงมากับฉันไหม, คุณจะพูดความจริงกับฉันไหม" },
+    { cat: "12", catName: "วลีที่น่าสนใจ (A - Z)", en: "(As) far as I'm concerned", th: "ฉันคิดว่า / ในส่วนที่ฉันเกี่ยวข้อง" },
+    { cat: "12", catName: "วลีที่น่าสนใจ (A - Z)", en: "As if I care", th: "เหมือนฉันแคร์งั้นแหละ (ประชดว่าไม่แคร์)" },
+    { cat: "12", catName: "วลีที่น่าสนใจ (A - Z)", en: "As we speak", th: "ขณะนี้, ตอนนี้" },
+    { cat: "12", catName: "วลีที่น่าสนใจ (A - Z)", en: "Be my guest", th: "เชิญเลย! ตามสบายเลย" },
+    { cat: "12", catName: "วลีที่น่าสนใจ (A - Z)", en: "Beat it!", th: "ไปไกลๆ เลย, ไล่ให้ไปไกลๆ" },
+    { cat: "12", catName: "วลีที่น่าสนใจ (A - Z)", en: "Been a long time", th: "นานมากแล้วสินะ" },
+    { cat: "12", catName: "วลีที่น่าสนใจ (A - Z)", en: "Been a pleasure", th: "เป็นความยินดีอย่างยิ่ง" },
+    { cat: "12", catName: "วลีที่น่าสนใจ (A - Z)", en: "Been getting by (get by)", th: "ผ่านไป (ใช้กับสถานการณ์ที่ยากลำบาก เช่น ไม่มีเงิน แต่ก็ผ่านพ้นไปได้)" },
+    { cat: "12", catName: "วลีที่น่าสนใจ (A - Z)", en: "Been up to no good", th: "ทำสิ่งเลวร้าย / แอบทำเรื่องไม่ดี" },
+    { cat: "12", catName: "วลีที่น่าสนใจ (A - Z)", en: "Better get moving", th: "ต้องไปละ, ไปละ, รีบไปกัน" },
+    { cat: "12", catName: "วลีที่น่าสนใจ (A - Z)", en: "Better late than never", th: "มาสายดีกว่าไม่มาเลย, ทำอะไรช้ากว่ากำหนดเวลาดีกว่าไม่ทำเลย" },
+    { cat: "12", catName: "วลีที่น่าสนใจ (A - Z)", en: "Better luck next time", th: "คราวหน้าคงโชคดีกว่านี้, โชคต้องเข้าข้างบ้างแหละน่า" },
+    { cat: "12", catName: "วลีที่น่าสนใจ (A - Z)", en: "Better than nothing", th: "ดีกว่าไม่ได้อะไรเลย, กำขี้ดีกว่ากำตด" },
+    { cat: "12", catName: "วลีที่น่าสนใจ (A - Z)", en: "Break a leg!", th: "ขอให้โชคดี" },
+    { cat: "12", catName: "วลีที่น่าสนใจ (A - Z)", en: "Break a sweat", th: "1. ออกแรงจนได้เหงื่อหรือใช้แรง 2. ใช้ความพยายามกับอะไรบางอย่าง" },
+    { cat: "12", catName: "วลีที่น่าสนใจ (A - Z)", en: "Bully for you!", th: "ดีแล้วแหละ (คล้าย Good for you แต่เป็นสำนวนเก่า)" },
+    { cat: "12", catName: "วลีที่น่าสนใจ (A - Z)", en: "By chance", th: "โดยบังเอิญ" },
+    { cat: "12", catName: "วลีที่น่าสนใจ (A - Z)", en: "By the skin of someone's teeth", th: "อย่างหวุดหวิด" },
+    { cat: "12", catName: "วลีที่น่าสนใจ (A - Z)", en: "Catch me later", th: "เอาไว้ค่อยคุยกัน, ไปละ" },
+    { cat: "12", catName: "วลีที่น่าสนใจ (A - Z)", en: "(Could I) give you a lift?", th: "ให้ไปส่งไหม?" },
+    { cat: "12", catName: "วลีที่น่าสนใจ (A - Z)", en: "Could I have a lift? / How about a lift?", th: "ช่วยไปส่งหน่อยได้ไหม?" },
+    { cat: "12", catName: "วลีที่น่าสนใจ (A - Z)", en: "Could I have a word with you?", th: "ขอคุยด้วยแป๊บนึงได้ไหม" },
+    { cat: "12", catName: "วลีที่น่าสนใจ (A - Z)", en: "Cut the comedy", th: "หยุดล้อเล่นหรือเล่นตลกได้แล้ว จริงจังซักที" },
+    { cat: "12", catName: "วลีที่น่าสนใจ (A - Z)", en: "Cut to the chase", th: "ตัดไปที่ประเด็น, ตรงประเด็น" },
+    { cat: "12", catName: "วลีที่น่าสนใจ (A - Z)", en: "Do you follow? / Are you following?", th: "คุณเข้าใจที่ฉันพูดไหม" },
+    { cat: "12", catName: "วลีที่น่าสนใจ (A - Z)", en: "(Do you) get my drift? / get the message?", th: "คุณเข้าใจหรือเปล่า, เข้าใจความหมายไหม" },
+    { cat: "12", catName: "วลีที่น่าสนใจ (A - Z)", en: "Does it work for you?", th: "คุณโอเคไหม, ถ้าเป็นแบบนี้คุณโอเคไหม" },
+    { cat: "12", catName: "วลีที่น่าสนใจ (A - Z)", en: "Doesn't hurt to ask", th: "ถามไปก็ไม่เสียหายอะไร" },
+    { cat: "12", catName: "วลีที่น่าสนใจ (A - Z)", en: "Don't be a stranger!", th: "อย่ากลายเป็นคนแปลกหน้าไปซะล่ะ, ติดต่อกันมามั่งนะ" },
+    { cat: "12", catName: "วลีที่น่าสนใจ (A - Z)", en: "Don't be too sure", th: "อย่ามั่นใจไปเลย, อย่าเพิ่งวางใจไป" },
+    { cat: "12", catName: "วลีที่น่าสนใจ (A - Z)", en: "Don't give it another thought", th: "อย่ากังวลไปเลย / ไม่เป็นไรเลย" },
+    { cat: "12", catName: "วลีที่น่าสนใจ (A - Z)", en: "Don't hold your breath", th: "อย่าคิดว่าบางสิ่งจะเกิดขึ้นเลย, อย่าไปคาดหวังมันเลย" },
+    { cat: "12", catName: "วลีที่น่าสนใจ (A - Z)", en: "Don't I know it!", th: "1. รู้น่า! รู้แล้ว! ทราบแล้ว 2. ก็จริงแหละ ก็ใช่แหละ" },
+    { cat: "12", catName: "วลีที่น่าสนใจ (A - Z)", en: "Don't stand on ceremony", th: "ไม่ต้องพิธีรีตองอะไรหรอก ชิลๆ คนกันเอง" },
+    { cat: "12", catName: "วลีที่น่าสนใจ (A - Z)", en: "Don't sweat it!", th: "ไม่ต้องร้อนใจ, ไม่ต้องกังวล, ไม่ต้องเป็นห่วง" },
+    { cat: "12", catName: "วลีที่น่าสนใจ (A - Z)", en: "Don't tell a soul", th: "อย่าบอกใครนะ, ห้ามบอกใคร" },
+    { cat: "12", catName: "วลีที่น่าสนใจ (A - Z)", en: "Down to the wire", th: "ถึงตอนท้ายหรือวินาทีสุดท้าย, ต้องตัดสินกันนาทีสุดท้าย" },
+    { cat: "12", catName: "วลีที่น่าสนใจ (A - Z)", en: "Drop by", th: "แวะไปหาหรือไปเยี่ยมเยียน" },
+    { cat: "12", catName: "วลีที่น่าสนใจ (A - Z)", en: "Drop it!", th: "หยุดการกระทำ, หยุดพูดถึงเรื่องนั้น" },
+    { cat: "12", catName: "วลีที่น่าสนใจ (A - Z)", en: "Easy does it", th: "ระมัดระวัง, ใจเย็นๆ ค่อยๆ นะ" },
+    { cat: "12", catName: "วลีที่น่าสนใจ (A - Z)", en: "Fat chance / Slim chance", th: "ไม่มีทางเป็นไปได้, โอกาสน้อยมาก, มองไม่เห็นแวว" },
+    { cat: "12", catName: "วลีที่น่าสนใจ (A - Z)", en: "Flattery will get you nowhere", th: "การประจบสอพลอมันทำอะไรฉันไม่ได้หรอก, อย่ามายอกันให้เสียเวลา" },
+    { cat: "12", catName: "วลีที่น่าสนใจ (A - Z)", en: "Get off my tail!", th: "หยุดตามฉันซะที, ไปไกลๆ ฉันเลย" },
+    { cat: "12", catName: "วลีที่น่าสนใจ (A - Z)", en: "Good grief!", th: "เป็นคำอุทานแสดงความประหลาดใจ เช่น โอ้โห!" },
+    { cat: "12", catName: "วลีที่น่าสนใจ (A - Z)", en: "Grab a bite (to eat)", th: "หาอะไรกิน (แบบง่ายๆ รองท้อง)" },
+    { cat: "12", catName: "วลีที่น่าสนใจ (A - Z)", en: "Have a go at it", th: "พยายาม, ลองทำสิ่งใดสิ่งหนึ่ง" },
+    { cat: "12", catName: "วลีที่น่าสนใจ (A - Z)", en: "Here we go again", th: "เอาอีกแล้วเหรอ" },
+    { cat: "12", catName: "วลีที่น่าสนใจ (A - Z)", en: "Hold your horses!", th: "รอหน่อย, อย่ารีบ, ใจเย็นๆ" },
+    { cat: "12", catName: "วลีที่น่าสนใจ (A - Z)", en: "How are you getting on?", th: "คุณเป็นอย่างไรบ้าง, คุณสบายดีไหม" },
+    { cat: "12", catName: "วลีที่น่าสนใจ (A - Z)", en: "How do you like it?", th: "เป็นอย่างไรบ้าง (ถามความคิดเห็นว่าสิ่งนั้นเป็นยังไงบ้าง)" },
+    { cat: "12", catName: "วลีที่น่าสนใจ (A - Z)", en: "(I) Can't argue with that", th: "เถียงไม่ขึ้น, เออจริง, เห็นด้วย" },
+    { cat: "12", catName: "วลีที่น่าสนใจ (A - Z)", en: "I could eat a horse!", th: "หิวจนแทบจะกินม้าได้ทั้งตัว (หิวมาก)" },
+    { cat: "12", catName: "วลีที่น่าสนใจ (A - Z)", en: "I don't mean maybe!", th: "สิ่งที่พูดตอนนี้เป็นเรื่องจริงหรือจริงจัง" },
+    { cat: "12", catName: "วลีที่น่าสนใจ (A - Z)", en: "(I) had it on the tip of my tongue", th: "ติดอยู่ที่ริมฝีปากแต่นึกไม่ออก" },
+    { cat: "12", catName: "วลีที่น่าสนใจ (A - Z)", en: "I hear what you're saying / I hear you", th: "เข้าใจแล้ว, ฉันเข้าใจในสิ่งที่คุณกำลังพูด" },
+    { cat: "12", catName: "วลีที่น่าสนใจ (A - Z)", en: "I just have this feeling", th: "ฉันมีลางสังหรณ์เกี่ยวกับเรื่องนี้, ฉันรู้สึกแปลกๆ" },
+    { cat: "12", catName: "วลีที่น่าสนใจ (A - Z)", en: "(I) must be running along", th: "ถึงเวลาต้องไปแล้ว" },
+    { cat: "12", catName: "วลีที่น่าสนใจ (A - Z)", en: "I spoke out of turn", th: "พูดอะไรออกมาที่ไม่ควรพูด, พูดไม่ถูกกาลเทศะ" },
+    { cat: "12", catName: "วลีที่น่าสนใจ (A - Z)", en: "I spoke too soon", th: "ฉันรีบพูดเกินไป, พูดไปก่อนจะรู้ความจริง" },
+    { cat: "12", catName: "วลีที่น่าสนใจ (A - Z)", en: "I'll get right on it", th: "ฉันจะทำเดี๋ยวนี้เลย" },
+    { cat: "12", catName: "วลีที่น่าสนใจ (A - Z)", en: "I'll say!", th: "เห็นด้วยอย่างยิ่ง!" },
+    { cat: "12", catName: "วลีที่น่าสนใจ (A - Z)", en: "I'm all ears", th: "ตั้งใจฟัง, พร้อมที่จะรับฟัง" },
+    { cat: "12", catName: "วลีที่น่าสนใจ (A - Z)", en: "I'm with you on that (one) / I'm with you", th: "ฉันเห็นด้วย, ฉันก็ว่างั้นแหละ" },
+    { cat: "12", catName: "วลีที่น่าสนใจ (A - Z)", en: "In other words", th: "พูดง่ายๆ ก็คือ...." },
+    { cat: "12", catName: "วลีที่น่าสนใจ (A - Z)", en: "In plain English", th: "พูดง่ายๆ, เอาแบบเข้าใจง่ายๆ" },
+    { cat: "12", catName: "วลีที่น่าสนใจ (A - Z)", en: "In the first place", th: "ตั้งแต่แรก" },
+    { cat: "12", catName: "วลีที่น่าสนใจ (A - Z)", en: "In the nick of time", th: "ทำทันอย่างหวุดหวิด, อย่างทันท่วงที" },
+    { cat: "12", catName: "วลีที่น่าสนใจ (A - Z)", en: "It'll never fly! / It'll never work!", th: "ไม่ได้ผลหรอก" },
+    { cat: "12", catName: "วลีที่น่าสนใจ (A - Z)", en: "(It's) not half bad", th: "ไม่เลวเลย" },
+    { cat: "12", catName: "วลีที่น่าสนใจ (A - Z)", en: "It's on me", th: "ฉันจะเลี้ยงเอง" },
+    { cat: "12", catName: "วลีที่น่าสนใจ (A - Z)", en: "It's your funeral", th: "เตือนแล้วนะ (ถ้าทำแล้วพังก็รับกรรมเอง)" },
+    { cat: "12", catName: "วลีที่น่าสนใจ (A - Z)", en: "(I've) seen better", th: "ไม่ค่อยดีเท่าไรแต่ก็ไม่ได้แย่อะไร" },
+    { cat: "12", catName: "วลีที่น่าสนใจ (A - Z)", en: "(I've) seen worse", th: "ฉันเคยเห็นแย่กว่านั้น, มันไม่ได้แย่ขนาดนั้น" },
+    { cat: "12", catName: "วลีที่น่าสนใจ (A - Z)", en: "Leave it to me", th: "ปล่อยเป็นหน้าที่ของฉัน" },
+    { cat: "12", catName: "วลีที่น่าสนใจ (A - Z)", en: "Let me have it!", th: "บอกข่าวฉันมา, บอกมาเถอะ (พร้อมรับฟัง)" },
+    { cat: "12", catName: "วลีที่น่าสนใจ (A - Z)", en: "Let's call it a day", th: "วันนี้เราพอกันก่อนเถอะ, ไปพักผ่อนกันเถอะ" },
+    { cat: "12", catName: "วลีที่น่าสนใจ (A - Z)", en: "Look who's talking!", th: "จะว่าคนอื่นก็ดูตัวเองก่อนนะ" },
+    { cat: "12", catName: "วลีที่น่าสนใจ (A - Z)", en: "Make it snappy!", th: "รีบเร่ง, เร็วๆ หน่อย" },
+    { cat: "12", catName: "วลีที่น่าสนใจ (A - Z)", en: "More or less", th: "ไม่มากก็น้อย, ประมาณนั้น" },
+    { cat: "12", catName: "วลีที่น่าสนใจ (A - Z)", en: "Mum's the word", th: "อย่าเปิดเผยความลับ (จุ๊ๆ ไว้)" },
+    { cat: "12", catName: "วลีที่น่าสนใจ (A - Z)", en: "No doubt", th: "แน่นอน, ไม่ต้องสงสัย" },
+    { cat: "12", catName: "วลีที่น่าสนใจ (A - Z)", en: "No news is good news", th: "การไม่มีข่าวเป็นข่าวดี, แปลว่าทุกอย่างโอเคนะ" },
+    { cat: "12", catName: "วลีที่น่าสนใจ (A - Z)", en: "Not a chance!", th: "ไม่มีทาง, ไม่มีวันซะหรอก" },
+    { cat: "12", catName: "วลีที่น่าสนใจ (A - Z)", en: "Not again!", th: "อีกแล้วเหรอ" },
+    { cat: "12", catName: "วลีที่น่าสนใจ (A - Z)", en: "Not by a long shot", th: "ไม่เลย, ไม่อย่างแน่นอน" },
+    { cat: "12", catName: "วลีที่น่าสนใจ (A - Z)", en: "Not in my book", th: "ฉันไม่เห็นด้วย, ฉันไม่ยอมหรอกนะ" },
+    { cat: "12", catName: "วลีที่น่าสนใจ (A - Z)", en: "Now what? / What now?", th: "ทำไงดีล่ะคราวนี้, เอาไงต่อดีอะ" },
+    { cat: "12", catName: "วลีที่น่าสนใจ (A - Z)", en: "Now you're talking!", th: "พูดแบบนี้สิค่อยคุยกันรู้เรื่อง, ถูกใจฉันมาก" },
+    { cat: "12", catName: "วลีที่น่าสนใจ (A - Z)", en: "Off and running", th: "เริ่มต้นและดำเนินต่อไป" },
+    { cat: "12", catName: "วลีที่น่าสนใจ (A - Z)", en: "Ring a bell", th: "คุ้นๆ หู, เคยได้ยินหรือเคยรู้จัก, ทำให้นึกถึง" },
+    { cat: "12", catName: "วลีที่น่าสนใจ (A - Z)", en: "Run it by (me) again", th: "พูดใหม่อีกครั้ง / ทวนให้ฟังอีกที" },
+    { cat: "12", catName: "วลีที่น่าสนใจ (A - Z)", en: "Speak of the devil", th: "คนที่กำลังพูดถึงปรากฏตัวขึ้นมาพอดี, ตายยากจริงๆ" },
+    { cat: "12", catName: "วลีที่น่าสนใจ (A - Z)", en: "Stick with the plan", th: "ทำตามแผนเลย" },
+    { cat: "12", catName: "วลีที่น่าสนใจ (A - Z)", en: "Take it or leave it", th: "จะเอาหรือไม่เอา" },
+    { cat: "12", catName: "วลีที่น่าสนใจ (A - Z)", en: "Thanks for having me", th: "ขอบคุณที่เชิญฉันมาร่วมกิจกรรมนี้" },
+    { cat: "12", catName: "วลีที่น่าสนใจ (A - Z)", en: "That does it! / That's it!", th: "พอกันที, ไม่เอาละ" },
+    { cat: "12", catName: "วลีที่น่าสนใจ (A - Z)", en: "That's that!", th: "จบแค่นี้แหละ / ตามนั้น" },
+    { cat: "12", catName: "วลีที่น่าสนใจ (A - Z)", en: "Things haven't been easy", th: "มันไม่ง่ายเลยนะ (ที่ผ่านมา)" },
+    { cat: "12", catName: "วลีที่น่าสนใจ (A - Z)", en: "Things will work out", th: "ทุกอย่างจะผ่านไปด้วยดี" },
+    { cat: "12", catName: "วลีที่น่าสนใจ (A - Z)", en: "Well said", th: "พูดได้ดี, ฉันเห็นด้วยกับที่คุณพูด" },
+    { cat: "12", catName: "วลีที่น่าสนใจ (A - Z)", en: "What are you having?", th: "คุณกำลังกินอะไรอยู่, คุณจะสั่งอาหารอะไร" },
+    { cat: "12", catName: "วลีที่น่าสนใจ (A - Z)", en: "What do you say?", th: "คุณคิดว่ายังไง, คุณเห็นด้วยมั้ย" },
+    { cat: "12", catName: "วลีที่น่าสนใจ (A - Z)", en: "What's coming off?", th: "เกิดอะไรขึ้น" },
+    { cat: "12", catName: "วลีที่น่าสนใจ (A - Z)", en: "What's in it for me?", th: "แล้วฉันจะได้อะไรจากเรื่องนี้ล่ะ, ฉันมีส่วนได้เสียยังไง" },
+    { cat: "12", catName: "วลีที่น่าสนใจ (A - Z)", en: "What's it to you?", th: "มันเกี่ยวอะไรกับคุณ" },
+    { cat: "12", catName: "วลีที่น่าสนใจ (A - Z)", en: "What's keeping someone?", th: "ใช้ตอนสงสัยว่าทำไมคนนั้นช้าจัง มัวทำไรอยู่" },
+    { cat: "12", catName: "วลีที่น่าสนใจ (A - Z)", en: "You don't say!", th: "จริงๆ เหรอ! (แบบประหลาดใจหน่อยๆ)" },
+    { cat: "12", catName: "วลีที่น่าสนใจ (A - Z)", en: "You'll get the hang of it", th: "เดี๋ยวคุณก็ชิน / เดี๋ยวก็จับจุดได้เอง" },
+    { cat: "12", catName: "วลีที่น่าสนใจ (A - Z)", en: "You're telling me!", th: "ฉันเห็นด้วยสุดๆ เลย (ไม่ต้องบอกก็รู้)" }
+  ];
+
+  const allPhrases = rawData.map((item, idx) => ({ id: idx + 1, ...item }));
+  document.getElementById("totalSubtitle").textContent = `รวมทั้งหมด ${allPhrases.length} วลี แยกตามหมวดหมู่`;
+
+  let deck = [];
+  let currentIndex = 0;
+  let knownList = [];
+  let unknownList = [];
+  let isReviewMode = false;
+
+  const flashcard = document.getElementById("flashcard");
+  const idiomText = document.getElementById("idiomText");
+  const meaningText = document.getElementById("meaningText");
+  const cardCatFront = document.getElementById("cardCatFront");
+  const cardCatBack = document.getElementById("cardCatBack");
+  const cardNumFront = document.getElementById("cardNumFront");
+  const cardNumBack = document.getElementById("cardNumBack");
+  const counterText = document.getElementById("counterText");
+  const progressFill = document.getElementById("progressFill");
+  const modeBadge = document.getElementById("modeBadge");
+  const studyArea = document.getElementById("studyArea");
+  const summaryArea = document.getElementById("summaryArea");
+
+  function initDeck(cards, review = false) {
+    deck = [...cards];
+    currentIndex = 0;
+    knownList = [];
+    unknownList = [];
+    isReviewMode = review;
+
+    studyArea.style.display = "block";
+    summaryArea.style.display = "none";
+    modeBadge.innerHTML = isReviewMode ? '<span class="badge-review">โหมดทวนคำที่จำไม่ได้</span>' : '';
+
+    renderCard();
+  }
+
+  function changeCategory() {
+    const selected = document.getElementById("categorySelect").value;
+    const filtered = selected === "all"
+      ? allPhrases
+      : allPhrases.filter(item => item.cat === selected);
+    initDeck(filtered, false);
+  }
+
+  function shuffleDeck() {
+    for (let i = deck.length - 1; i > 0; i--) {
+      const j = Math.floor(Math.random() * (i + 1));
+      [deck[i], deck[j]] = [deck[j], deck[i]];
+    }
+    currentIndex = 0;
+    knownList = [];
+    unknownList = [];
+    studyArea.style.display = "block";
+    summaryArea.style.display = "none";
+    renderCard();
+  }
+
+  function renderCard() {
+    flashcard.classList.remove("is-flipped");
+    const item = deck[currentIndex];
+
+    setTimeout(() => {
+      idiomText.textContent = item.en;
+      meaningText.textContent = item.th;
+      cardCatFront.textContent = item.catName;
+      cardCatBack.textContent = "ความหมาย / การใช้งาน";
+      cardNumFront.textContent = `#${item.id}`;
+      cardNumBack.textContent = `#${item.id}`;
+    }, 120);
+
+    counterText.textContent = `การ์ดที่ ${currentIndex + 1} / ${deck.length}`;
+    const percent = (currentIndex / deck.length) * 100;
+    progressFill.style.width = `${percent}%`;
+  }
+
+  function flipCard() {
+    flashcard.classList.toggle("is-flipped");
+  }
+
+  function answer(isKnown) {
+    const currentCard = deck[currentIndex];
+    if (isKnown) {
+      knownList.push(currentCard);
+    } else {
+      unknownList.push(currentCard);
+    }
+
+    currentIndex++;
+    if (currentIndex < deck.length) {
+      renderCard();
+    } else {
+      showSummary();
+    }
+  }
+
+  function showSummary() {
+    progressFill.style.width = "100%";
+    studyArea.style.display = "none";
+    summaryArea.style.display = "block";
+
+    document.getElementById("knownCount").textContent = knownList.length;
+    document.getElementById("unknownCount").textContent = unknownList.length;
+
+    const reviewBtn = document.getElementById("reviewBtn");
+    if (unknownList.length > 0) {
+      reviewBtn.style.display = "flex";
+      reviewBtn.textContent = `🔁 ทวนเฉพาะอันที่จำไม่ได้ (${unknownList.length} วลี)`;
+      document.getElementById("summaryTitle").textContent = "จบรอบนี้แล้ว!";
+      document.getElementById("summaryDesc").textContent = "มาทวนวลีที่ยังจำไม่ได้กันต่อได้เลย";
+    } else {
+      reviewBtn.style.display = "none";
+      document.getElementById("summaryTitle").textContent = "ยอดเยี่ยม! จำได้ครบทุกวลี 🎉";
+      document.getElementById("summaryDesc").textContent = "คุณจำวลีในชุดนี้ได้ครบ 100% แล้ว";
+    }
+  }
+
+  function startReview() {
+    if (unknownList.length > 0) {
+      initDeck(unknownList, true);
+    }
+  }
+
+  // เริ่มต้นโหลดทั้งหมด
+  changeCategory();
+</script>
+</body>
+</html>
